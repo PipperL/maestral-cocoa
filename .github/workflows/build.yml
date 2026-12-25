@@ -1,6 +1,10 @@
 name: Build and package
 
 on:
+  push:
+    branches:
+      - selfbuild
+
   workflow_dispatch:
 
 permissions:
