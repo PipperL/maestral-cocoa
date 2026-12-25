@@ -7,9 +7,14 @@ from maestral.cli import freeze_support as freeze_support_cli
 from maestral.daemon import start_maestral_daemon_process
 
 
+# Upstream uses "maestral". Use a separate config so that this build does not pick up
+# the account, sync state and Dropbox folder of an installed upstream version.
+DEFAULT_CONFIG_NAME = "selfbuild"
+
+
 def get_config_name_arg() -> str:
     parser = argparse.ArgumentParser()
-    parser.add_argument("-c", "--config-name", default="maestral")
+    parser.add_argument("-c", "--config-name", default=DEFAULT_CONFIG_NAME)
     parsed_args, _ = parser.parse_known_args()
     return parsed_args.config_name
 

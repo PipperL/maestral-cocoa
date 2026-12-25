@@ -78,6 +78,11 @@ class AutoUpdaterSparkle(AutoUpdaterBackend):
 
         NSBundle = ObjCClass("NSBundle")
 
+        # Sparkle shows an error on startup without a feed. AutoUpdater catches this and
+        # uses AutoUpdaterFallback instead.
+        if not NSBundle.mainBundle.objectForInfoDictionaryKey("SUFeedURL"):
+            raise ValueError("No Sparkle feed URL configured")
+
         path = f"{NSBundle.mainBundle.privateFrameworksPath}/Sparkle.framework/Sparkle"
 
         if not os.path.exists(path):

@@ -242,7 +242,7 @@ class SettingsGui(Window):
             )
 
             self.label_cli_tool_info = Label(
-                "Install the 'maestral' command line tool to /usr/local/bin.",
+                "Install the 'maestral-selfbuild' command line tool to /usr/local/bin.",
                 style=Pack(
                     color=GRAY,
                     width=SettingsGui.COLUMN_WIDTH_RIGHT,

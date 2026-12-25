@@ -1,11 +1,10 @@
 name: Build and package
 
 on:
-  push:
-    tags:
-      - "v*.*.*"
-
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build_macos:
@@ -14,23 +13,6 @@ jobs:
     steps:
       - name: Checkout project
         uses: actions/checkout@v5
-
-      - name: Import signing certificate into keychain
-        uses: apple-actions/import-codesign-certs@v5
-        with:
-          p12-file-base64: ${{ secrets.SIGNING_CERTIFICATE_P12_DATA }}
-          p12-password: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
-
-      - name: Store notary service credentials in keychain
-        run: |
-          xcrun notarytool store-credentials \
-            --team-id $TEAM_ID \
-            --apple-id $APPLE_ID \
-            --password ${{ secrets.NOTARIZE_PASSWORD }} \
-            "briefcase-macOS-$TEAM_ID"
-        env:
-            APPLE_ID: "sam.schott@outlook.com"
-            TEAM_ID: "G34LNR8C4Y"
 
       - name: Set up Python
         run: |
@@ -42,12 +24,7 @@ jobs:
       - name: Install dependencies
         run: |
           python3 -m pip install -U pip
-          python3 -m pip install -U briefcase
-          python3 -m pip install -U bump2version
-
-      - name: Bump build number
-        run: |
-          bump2version major --config-file .bumpversion-build.cfg
+          python3 -m pip install briefcase==0.3.25
 
       - name: Build app
         id: build
@@ -61,48 +38,36 @@ jobs:
           # Run post-build scripts.
           # - add CLI executable and sign it
           # - keep .pyc files only to save space
-          APP_PATH=$( find . -name "*Maestral.app" | head -n 1)
+          APP_PATH=$( find . -name "*MaestralSelfbuild.app" | head -n 1)
           ENTITLEMENTS_PATH=$( find . -name "*maestral-cocoa.entitlements" | head -n 1)
           python3 scripts/post-build-macos.py $APP_PATH \
-            --identity "$DEV_ID" \
+            --identity "-" \
             --entitlements $ENTITLEMENTS_PATH
 
           # Package as dmg.
-          briefcase package macOS Xcode --identity "$DEV_ID" --no-input
+          briefcase package macOS Xcode --adhoc-sign --no-input
 
           # Prepare output for upload.
-          DMG_PATH=$( find . -name "*.dmg" )
           DMG_PATH=$( find . -name "*.dmg" )
           DMG_NAME=$( basename "$DMG_PATH" )
           echo "dmg created: $DMG_PATH"
           echo "dmg_name=${DMG_NAME}" >> $GITHUB_OUTPUT
           echo "dmg_path=${DMG_PATH}" >> $GITHUB_OUTPUT
         env:
-            DEV_ID: "F8F3D9B4DB265E8D0A5E61152110289451556D41"
             PIP_NO_BINARY: "watchdog"
+            # Use the dependency versions from when upstream last built 1.9.6. Newer
+            # major versions (setuptools, watchdog, pathspec) are untested.
+            PIP_UPLOADED_PRIOR_TO: "2025-11-05T00:00:00Z"
 
       - name: Upload build logs
         if: always()
         uses: actions/upload-artifact@v5
         with:
           name: build-logs
-          path: /Users/runner/work/maestral-cocoa/maestral-cocoa/logs
+          path: logs
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v5
         with:
           name: ${{ steps.build.outputs.dmg_name }}
           path: ${{ steps.build.outputs.dmg_path }}
-
-      - name: Push back Xcode project updates
-        uses: stefanzweifel/git-auto-commit-action@v7
-        if: github.event_name == 'push'
-        with:
-          commit_message: Auto-commit build updates
-          branch: main
-
-      - name: Push back Xcode project updates
-        uses: stefanzweifel/git-auto-commit-action@v7
-        if: github.event_name != 'push'
-        with:
-          commit_message: Auto-commit build updates

@@ -40,7 +40,7 @@ class SettingsWindow(SettingsGui):
         "Never": 0,
     }
 
-    _macos_cli_install_path = Path("/usr/local/bin/maestral")
+    _macos_cli_install_path = Path("/usr/local/bin/maestral-selfbuild")
     _cached_pic_stat = os.stat(FACEHOLDER_PATH)
     _cached_dbx_location = None
 
@@ -208,7 +208,7 @@ class SettingsWindow(SettingsGui):
             self.btn_cli_tool.enabled = True
             self.btn_cli_tool.text = "Install"
             self.label_cli_tool_info.text = (
-                "Install the 'maestral' command line tool to /usr/local/bin."
+                "Install the 'maestral-selfbuild' command line tool to /usr/local/bin."
             )
 
     def set_profile_pic(self, path: bytes | str | os.PathLike | None) -> None:
